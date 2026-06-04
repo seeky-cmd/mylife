@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>inner — AIジャーナリング</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2ee;
+  --bg2: #ede9e3;
+  --surface: #ffffff;
+  --surface2: #faf8f5;
+  --border: #e0dbd3;
+  --border2: #ccc5bc;
+  --ink: #1a1714;
+  --ink2: #6b6560;
+  --ink3: #a09890;
+  --accent: #c96b3a;
+  --accent-soft: rgba(201,107,58,0.10);
+  --accent2: #8b4513;
+  --teal: #3a8b7a;
+  --teal-soft: rgba(58,139,122,0.10);
+  --blue: #3a6b8b;
+  --blue-soft: rgba(58,107,139,0.10);
+  --yellow: #c9a23a;
+  --yellow-soft: rgba(201,162,58,0.10);
+  --red: #c93a3a;
+  --red-soft: rgba(201,58,58,0.10);
+  --purple: #7a3a8b;
+  --purple-soft: rgba(122,58,139,0.10);
+  --radius: 14px;
+  --shadow: 0 2px 16px rgba(26,23,20,0.08);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+  font-weight: 400;
+}
+
+/* ナビ */
+.nav {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: rgba(245,242,238,0.96);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid var(--border);
+  display: flex;
+  z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 10px 4px;
+  border: none;
+  background: none;
+  color: var(--ink3);
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.nav-btn.active { color: var(--accent); }
+.nav-icon { font-size: 18px; line-height: 1; }
+
+/* ページ */
+.page { display: none; padding: 24px 16px 90px; max-width: 480px; margin: 0 auto; }
+.page.active { display: block; animation: fadeUp 0.3s ease; }
+@keyframes fadeUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+/* ヘッダー */
+.page-eyebrow { font-size: 11px; color: var(--ink3); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px; }
+.page-title { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--ink); line-height: 1.2; margin-bottom: 4px; }
+.page-sub { font-size: 12px; color: var(--ink2); margin-bottom: 24px; }
+
+/* カード */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.card-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink3);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 12px;
+}
+
+/* テキストエリア */
+textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.8;
+  padding: 14px;
+  resize: none;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+textarea::placeholder { color: var(--ink3); font-size: 14px; }
+
+/* 感情グリッド */
+.emotion-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.emo-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  cursor: pointer;
+  transition: all 0.15s;
+  font-family: inherit;
+}
+.emo-btn:hover { border-color: var(--border2); }
+.emo-btn.selected { border-color: transparent; }
+.emo-icon { font-size: 22px; line-height: 1; }
+.emo-label { font-size: 10px; color: var(--ink2); font-weight: 500; }
+.emo-btn.selected .emo-label { font-weight: 700; }
+
+/* 感情カラー */
+.emo-btn[data-color="teal"].selected { background: var(--teal-soft); border-color: var(--teal); }
+.emo-btn[data-color="teal"].selected .emo-label { color: var(--teal); }
+.emo-btn[data-color="blue"].selected { background: var(--blue-soft); border-color: var(--blue); }
+.emo-btn[data-color="blue"].selected .emo-label { color: var(--blue); }
+.emo-btn[data-color="yellow"].selected { background: var(--yellow-soft); border-color: var(--yellow); }
+.emo-btn[data-color="yellow"].selected .emo-label { color: var(--yellow); }
+.emo-btn[data-color="red"].selected { background: var(--red-soft); border-color: var(--red); }
+.emo-btn[data-color="red"].selected .emo-label { color: var(--red); }
+.emo-btn[data-color="purple"].selected { background: var(--purple-soft); border-color: var(--purple); }
+.emo-btn[data-color="purple"].selected .emo-label { color: var(--purple); }
+.emo-btn[data-color="accent"].selected { background: var(--accent-soft); border-color: var(--accent); }
+.emo-btn[data-color="accent"].selected .emo-label { color: var(--accent); }
+
+/* 因子タグ */
+.factor-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.factor-btn {
+  padding: 7px 14px;
+  border-radius: 20px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  color: var(--ink2);
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-weight: 500;
+}
+.factor-btn.selected {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* AI感情予測バナー */
+.ai-predict-banner {
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  display: none;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ai-predict-banner.visible { display: flex; }
+.predict-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.predict-text { font-size: 13px; color: var(--ink); line-height: 1.6; }
+.predict-label { font-size: 11px; color: var(--accent); font-weight: 700; margin-bottom: 3px; }
+
+/* ボタン */
+.btn-primary {
+  width: 100%;
+  padding: 15px;
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.5px;
+}
+.btn-primary:hover { background: var(--accent2); }
+.btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-secondary {
+  width: 100%;
+  padding: 13px;
+  background: transparent;
+  color: var(--ink);
+  border: 1.5px solid var(--border2);
+  border-radius: var(--radius);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-top: 8px;
+}
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+/* AIインスピレーションボックス */
+.inspiration-card {
+  background: linear-gradient(135deg, #1a1714 0%, #2d2520 100%);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 12px;
+  position: relative;
+  overflow: hidden;
+}
+.inspiration-card::before {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle, rgba(201,107,58,0.3), transparent 70%);
+  border-radius: 50%;
+}
+.inspi-label { font-size: 11px; color: rgba(255,255,255,0.5); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 10px; }
+.inspi-text { font-size: 15px; color: rgba(255,255,255,0.92); line-height: 1.8; position: relative; }
+.inspi-loading { display: flex; align-items: center; gap: 8px; color: rgba(255,255,255,0.5); font-size: 13px; }
+
+/* インサイトカード */
+.insight-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.insight-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.insight-type {
+  font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 20px;
+}
+.insight-type.weekly { background: var(--teal-soft); color: var(--teal); }
+.insight-type.monthly { background: var(--purple-soft); color: var(--purple); }
+.insight-date { font-size: 11px; color: var(--ink3); }
+.insight-text { font-size: 14px; line-height: 1.9; color: var(--ink); white-space: pre-wrap; }
+
+/* 感情サマリーチップ */
+.emotion-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.emotion-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 12px; font-weight: 500;
+}
+
+/* グラフ */
+.chart-area { width: 100%; margin: 8px 0; border-radius: 8px; overflow: hidden; }
+
+/* 感情ヒートマップ */
+.heatmap-row { display: flex; gap: 4px; margin-bottom: 4px; align-items: center; }
+.heatmap-label { font-size: 11px; color: var(--ink3); width: 52px; flex-shrink: 0; text-align: right; padding-right: 8px; }
+.heatmap-cell {
+  width: 28px; height: 28px; border-radius: 6px;
+  background: var(--bg2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  transition: transform 0.15s;
+  cursor: default;
+}
+.heatmap-cell:hover { transform: scale(1.2); }
+
+/* ログ */
+.log-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.2s, border-color 0.2s;
+}
+.log-item:hover { box-shadow: 0 4px 24px rgba(26,23,20,0.13); border-color: var(--accent); }
+.log-item-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px; }
+.log-date { font-size: 11px; color: var(--ink3); }
+.log-emotions { display: flex; gap: 4px; flex-wrap: wrap; }
+.log-text { font-size: 13px; color: var(--ink2); line-height: 1.7; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* モーダル */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(26,23,20,0.6);
+  z-index: 200; padding: 20px;
+  overflow-y: auto; backdrop-filter: blur(4px);
+}
+.modal-overlay.visible { display: flex; align-items: flex-start; justify-content: center; }
+.modal-box {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 22px; width: 100%; max-width: 480px;
+  margin-top: 40px; box-shadow: 0 8px 40px rgba(26,23,20,0.2);
+}
+.modal-close {
+  float: right; background: none; border: none;
+  color: var(--ink3); font-size: 22px; cursor: pointer; padding: 0 0 12px 12px;
+}
+
+/* dot pulse */
+.dot-pulse { display: inline-flex; gap: 4px; vertical-align: middle; }
+.dot-pulse span { width: 5px; height: 5px; background: currentColor; border-radius: 50%; animation: dp 1.2s ease-in-out infinite; }
+.dot-pulse span:nth-child(2) { animation-delay: 0.2s; }
+.dot-pulse span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dp { 0%,80%,100%{opacity:0.2;transform:scale(0.8)} 40%{opacity:1;transform:scale(1)} }
+
+/* toast */
+.toast {
+  position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: var(--ink); color: #fff; padding: 10px 20px; border-radius: 20px;
+  font-size: 13px; z-index: 9999; opacity: 0; transition: all 0.3s; pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ストリーク */
+.streak-row { display: flex; gap: 6px; align-items: center; margin-bottom: 20px; }
+.streak-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: var(--accent-soft); border: 1px solid var(--accent);
+  color: var(--accent); padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+}
+
+/* 設定 */
+.settings-section { margin-bottom: 20px; }
+.settings-title { font-size: 13px; font-weight: 700; color: var(--ink2); margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.settings-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.settings-row:last-child { border-bottom: none; }
+.settings-label { font-size: 13px; color: var(--ink); }
+.settings-sub { font-size: 11px; color: var(--ink3); margin-top: 2px; }
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ===== PAGE: 書く ===== -->
+<div class="page active" id="page-write">
+  <div class="page-eyebrow" id="today-eyebrow">Today</div>
+  <div class="page-title">今日を書く</div>
+  <div class="page-sub" id="today-sub">自由に、正直に。</div>
+
+  <div class="streak-row">
+    <div class="streak-badge" id="streak-badge">🔥 <span id="streak-count">0</span>日連続</div>
+  </div>
+
+  <!-- テキスト入力 -->
+  <div class="card">
+    <div class="card-label">今日のこと、思ったこと</div>
+    <textarea id="diary-text" rows="6" placeholder="今日はどんな一日でしたか？&#10;仕事のこと、感じたこと、誰かへの気持ち、モヤモヤ、なんでも。&#10;&#10;人には見せないメモです。正直に。"></textarea>
+    <div style="text-align:right;font-size:11px;color:var(--ink3);margin-top:6px;" id="char-count">0文字</div>
+  </div>
+
+  <!-- AI感情予測バナー -->
+  <div class="ai-predict-banner" id="predict-banner">
+    <div class="predict-icon">✦</div>
+    <div>
+      <div class="predict-label">AIが感情を読み取りました</div>
+      <div class="predict-text" id="predict-text"></div>
+    </div>
+  </div>
+
+  <!-- 感情選択 -->
+  <div class="card">
+    <div class="card-label">今の感情（複数OK）</div>
+    <div class="emotion-grid">
+      <button class="emo-btn" data-emo="喜び" data-color="teal" onclick="toggleEmo(this)"><span class="emo-icon">😊</span><span class="emo-label">喜び</span></button>
+      <button class="emo-btn" data-emo="感謝" data-color="teal" onclick="toggleEmo(this)"><span class="emo-icon">🙏</span><span class="emo-label">感謝</span></button>
+      <button class="emo-btn" data-emo="達成感" data-color="teal" onclick="toggleEmo(this)"><span class="emo-icon">✨</span><span class="emo-label">達成感</span></button>
+      <button class="emo-btn" data-emo="期待" data-color="blue" onclick="toggleEmo(this)"><span class="emo-icon">🌱</span><span class="emo-label">期待</span></button>
+      <button class="emo-btn" data-emo="不安" data-color="yellow" onclick="toggleEmo(this)"><span class="emo-icon">😰</span><span class="emo-label">不安</span></button>
+      <button class="emo-btn" data-emo="焦り" data-color="yellow" onclick="toggleEmo(this)"><span class="emo-icon">⚡</span><span class="emo-label">焦り</span></button>
+      <button class="emo-btn" data-emo="疲れ" data-color="accent" onclick="toggleEmo(this)"><span class="emo-icon">😩</span><span class="emo-label">疲れ</span></button>
+      <button class="emo-btn" data-emo="モヤモヤ" data-color="accent" onclick="toggleEmo(this)"><span class="emo-icon">🌫</span><span class="emo-label">モヤモヤ</span></button>
+      <button class="emo-btn" data-emo="怒り" data-color="red" onclick="toggleEmo(this)"><span class="emo-icon">😤</span><span class="emo-label">怒り</span></button>
+      <button class="emo-btn" data-emo="悲しみ" data-color="blue" onclick="toggleEmo(this)"><span class="emo-icon">😢</span><span class="emo-label">悲しみ</span></button>
+      <button class="emo-btn" data-emo="孤独" data-color="purple" onclick="toggleEmo(this)"><span class="emo-icon">🌙</span><span class="emo-label">孤独</span></button>
+      <button class="emo-btn" data-emo="平穏" data-color="teal" onclick="toggleEmo(this)"><span class="emo-icon">🍃</span><span class="emo-label">平穏</span></button>
+    </div>
+  </div>
+
+  <!-- 因子選択 -->
+  <div class="card">
+    <div class="card-label">何が影響している？（因子）</div>
+    <div class="factor-grid" id="factor-grid">
+      <button class="factor-btn" data-factor="仕事" onclick="toggleFactor(this)">💼 仕事</button>
+      <button class="factor-btn" data-factor="収入・お金" onclick="toggleFactor(this)">💰 収入・お金</button>
+      <button class="factor-btn" data-factor="人間関係" onclick="toggleFactor(this)">👥 人間関係</button>
+      <button class="factor-btn" data-factor="家族" onclick="toggleFactor(this)">🏠 家族</button>
+      <button class="factor-btn" data-factor="体調・健康" onclick="toggleFactor(this)">🌿 体調・健康</button>
+      <button class="factor-btn" data-factor="自分への評価" onclick="toggleFactor(this)">🪞 自分への評価</button>
+      <button class="factor-btn" data-factor="目標・将来" onclick="toggleFactor(this)">🎯 目標・将来</button>
+      <button class="factor-btn" data-factor="時間・余裕" onclick="toggleFactor(this)">⏳ 時間・余裕</button>
+      <button class="factor-btn" data-factor="創作・学び" onclick="toggleFactor(this)">📚 創作・学び</button>
+      <button class="factor-btn" data-factor="環境・場所" onclick="toggleFactor(this)">🌍 環境・場所</button>
+      <button class="factor-btn" data-factor="SNS・比較" onclick="toggleFactor(this)">📱 SNS・比較</button>
+      <button class="factor-btn" data-factor="休息・趣味" onclick="toggleFactor(this)">☕ 休息・趣味</button>
+    </div>
+  </div>
+
+  <button class="btn-primary" id="save-btn" onclick="saveEntry()">記録して、AIインスピレーションをもらう</button>
+  <button class="btn-secondary" id="predict-btn" onclick="predictEmotion()">✦ AIに感情を読み取ってもらう</button>
+
+  <!-- AIインスピレーション -->
+  <div class="inspiration-card" id="inspi-card" style="display:none; margin-top:14px;">
+    <div class="inspi-label">✦ Today's Inspiration</div>
+    <div class="inspi-text" id="inspi-text">
+      <div class="inspi-loading" style="color:rgba(255,255,255,0.5)">読み取り中 <div class="dot-pulse"><span></span><span></span><span></span></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: インサイト ===== -->
+<div class="page" id="page-insight">
+  <div class="page-eyebrow">Insights</div>
+  <div class="page-title">あなたの傾向</div>
+  <div class="page-sub">蓄積から見えてくる、本当のあなた。</div>
+  <div id="insight-area">
+    <div style="text-align:center;padding:40px 0;color:var(--ink3);font-size:14px;line-height:2;">
+      まだデータが少ないです。<br>3日以上記録すると分析が見られます。
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: 記録 ===== -->
+<div class="page" id="page-log">
+  <div class="page-eyebrow">Journal</div>
+  <div class="page-title">記録帳</div>
+  <div class="page-sub">これまでの自分。</div>
+  <div id="log-list"></div>
+</div>
+
+<!-- ===== PAGE: 設定 ===== -->
+<div class="page" id="page-settings">
+  <div class="page-eyebrow">Settings</div>
+  <div class="page-title">設定</div>
+  <div style="height:8px;"></div>
+
+  <div class="card">
+    <div class="card-label">自分について（AIに伝える）</div>
+    <textarea id="user-profile" rows="5" placeholder="例：31歳、フリーランス。月収を増やすことが当面の目標。管理栄養士資格あり。人間関係に疲れやすい傾向がある。東京移住を将来的に考えている。"></textarea>
+    <button class="btn-primary" onclick="saveProfile()" style="margin-top:10px;">保存する</button>
+  </div>
+
+  <div class="card">
+    <div class="settings-section">
+      <div class="settings-title">データ</div>
+      <div class="settings-row">
+        <div><div class="settings-label">記録件数</div></div>
+        <div style="font-size:14px;font-weight:700;color:var(--accent)" id="data-count-display">0件</div>
+      </div>
+      <div class="settings-row" style="border-bottom:none;">
+        <div><div class="settings-label" style="color:var(--red)">全データを削除</div><div class="settings-sub">この操作は取り消せません</div></div>
+        <button onclick="confirmDelete()" style="background:none;border:1.5px solid var(--red);color:var(--red);padding:6px 14px;border-radius:8px;font-family:inherit;font-size:12px;cursor:pointer;font-weight:700;">削除</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- モーダル: ログ詳細 -->
+<div class="modal-overlay" id="log-modal">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- ナビ -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-write" onclick="goTo('write')"><span class="nav-icon">✍️</span>書く</button>
+  <button class="nav-btn" id="nav-insight" onclick="goTo('insight')"><span class="nav-icon">🔍</span>インサイト</button>
+  <button class="nav-btn" id="nav-log" onclick="goTo('log')"><span class="nav-icon">📖</span>記録</button>
+  <button class="nav-btn" id="nav-settings" onclick="goTo('settings')"><span class="nav-icon">⚙️</span>設定</button>
+</nav>
+
+<script>
+// ============================================================
+// 定数
+// ============================================================
+const ENTRIES_KEY = 'inner_v2_entries';
+const PROFILE_KEY = 'inner_v2_profile';
+
+const EMO_COLORS = {
+  '喜び':'teal','感謝':'teal','達成感':'teal','期待':'blue',
+  '不安':'yellow','焦り':'yellow','疲れ':'accent','モヤモヤ':'accent',
+  '怒り':'red','悲しみ':'blue','孤独':'purple','平穏':'teal'
+};
+const EMO_ICONS = {
+  '喜び':'😊','感謝':'🙏','達成感':'✨','期待':'🌱',
+  '不安':'😰','焦り':'⚡','疲れ':'😩','モヤモヤ':'🌫',
+  '怒り':'😤','悲しみ':'😢','孤独':'🌙','平穏':'🍃'
+};
+const COLOR_HEX = {
+  teal:'#3a8b7a', blue:'#3a6b8b', yellow:'#c9a23a',
+  red:'#c93a3a', purple:'#7a3a8b', accent:'#c96b3a'
+};
+const POSITIVE_EMOS = ['喜び','感謝','達成感','期待','平穏'];
+const NEGATIVE_EMOS = ['不安','焦り','疲れ','モヤモヤ','怒り','悲しみ','孤独'];
+
+// ============================================================
+// 初期化
+// ============================================================
+function init() {
+  const now = new Date();
+  const days = ['日','月','火','水','木','金','土'];
+  document.getElementById('today-eyebrow').textContent =
+    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${days[now.getDay()]}）`;
+  document.getElementById('today-sub').textContent = getTimeGreeting();
+
+  const ta = document.getElementById('diary-text');
+  ta.addEventListener('input', () => {
+    document.getElementById('char-count').textContent = ta.value.length + '文字';
+  });
+
+  loadProfile();
+  updateStreak();
+  updateDataCount();
+}
+
+function getTimeGreeting() {
+  const h = new Date().getHours();
+  if(h < 5) return '深夜に書く言葉は正直になれる。';
+  if(h < 12) return '今日も一日がはじまる。';
+  if(h < 17) return '午後の気持ちを記録しよう。';
+  if(h < 21) return '今日一日を振り返る時間。';
+  return '夜に書く言葉は深くなる。';
+}
+
+// ============================================================
+// ページ切替
+// ============================================================
+function goTo(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if(name==='insight') renderInsight();
+  if(name==='log') renderLog();
+  if(name==='settings') updateDataCount();
+}
+
+// ============================================================
+// データ操作
+// ============================================================
+function getEntries() { try { return JSON.parse(localStorage.getItem(ENTRIES_KEY))||[]; } catch { return []; } }
+function saveEntries(e) { localStorage.setItem(ENTRIES_KEY, JSON.stringify(e)); }
+function getProfile() { return localStorage.getItem(PROFILE_KEY)||''; }
+function loadProfile() { document.getElementById('user-profile').value = getProfile(); }
+function saveProfile() { localStorage.setItem(PROFILE_KEY, document.getElementById('user-profile').value); showToast('プロフィールを保存しました'); }
+function updateDataCount() { document.getElementById('data-count-display').textContent = getEntries().length+'件'; }
+
+function updateStreak() {
+  const entries = getEntries();
+  if(!entries.length) { document.getElementById('streak-count').textContent='0'; return; }
+  const today = toDateStr(new Date());
+  const dates = new Set(entries.map(e=>e.date));
+  let streak=0, d=new Date();
+  while(true) {
+    const ds = toDateStr(d);
+    if(dates.has(ds)) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  document.getElementById('streak-count').textContent = streak;
+}
+
+function toDateStr(d) { return d.toISOString().split('T')[0]; }
+
+// ============================================================
+// 感情・因子トグル
+// ============================================================
+function toggleEmo(btn) { btn.classList.toggle('selected'); }
+function toggleFactor(btn) { btn.classList.toggle('selected'); }
+
+function getSelectedEmos() {
+  return [...document.querySelectorAll('.emo-btn.selected')].map(b=>b.dataset.emo);
+}
+function getSelectedFactors() {
+  return [...document.querySelectorAll('.factor-btn.selected')].map(b=>b.dataset.factor);
+}
+
+// ============================================================
+// AI感情予測
+// ============================================================
+async function predictEmotion() {
+  const text = document.getElementById('diary-text').value.trim();
+  if(!text) { showToast('先に日記を書いてください'); return; }
+
+  const banner = document.getElementById('predict-banner');
+  const ptext = document.getElementById('predict-text');
+  banner.classList.add('visible');
+  ptext.innerHTML = '読み取り中 <div class="dot-pulse" style="display:inline-flex"><span></span><span></span><span></span></div>';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`あなたは感情分析AIです。日記テキストを読んで、以下の感情リストの中から当てはまるものをJSONで返してください。
+感情リスト: 喜び, 感謝, 達成感, 期待, 不安, 焦り, 疲れ, モヤモヤ, 怒り, 悲しみ, 孤独, 平穏
+JSONのみ返答。形式: {"emotions": ["感情1","感情2"], "reason": "一言コメント（30字以内）"}`,
+        messages:[{role:'user',content:text}]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.[0]?.text||'{}';
+    let parsed;
+    try { parsed = JSON.parse(raw.replace(/```json|```/g,'').trim()); } catch { parsed = {emotions:[],reason:''}; }
+
+    if(parsed.emotions && parsed.emotions.length > 0) {
+      // 自動選択
+      document.querySelectorAll('.emo-btn').forEach(btn => {
+        if(parsed.emotions.includes(btn.dataset.emo)) btn.classList.add('selected');
+      });
+      ptext.textContent = `「${parsed.emotions.join('・')}」を感じているようです。${parsed.reason ? '— '+parsed.reason : ''}`;
+    } else {
+      ptext.textContent = '感情を読み取れませんでした。直接選択してください。';
+    }
+  } catch {
+    ptext.textContent = 'AI接続エラー。手動で選択してください。';
+  }
+}
+
+// ============================================================
+// 記録保存 + インスピレーション生成
+// ============================================================
+async function saveEntry() {
+  const text = document.getElementById('diary-text').value.trim();
+  if(!text) { showToast('日記を入力してください'); return; }
+
+  const emotions = getSelectedEmos();
+  const factors = getSelectedFactors();
+  const today = toDateStr(new Date());
+  const entries = getEntries();
+  const profile = getProfile();
+
+  // 保存
+  const entry = { date:today, text, emotions, factors, inspi:'', timestamp:Date.now() };
+  const idx = entries.findIndex(e=>e.date===today);
+  if(idx>=0) entries[idx]=entry; else entries.push(entry);
+  saveEntries(entries);
+  updateStreak();
+  updateDataCount();
+
+  // インスピレーション表示
+  const card = document.getElementById('inspi-card');
+  const itxt = document.getElementById('inspi-text');
+  card.style.display='block';
+  itxt.innerHTML = '<div class="inspi-loading" style="color:rgba(255,255,255,0.5)">読み取り中 <div class="dot-pulse"><span></span><span></span><span></span></div></div>';
+  document.getElementById('save-btn').disabled = true;
+
+  // 過去データ
+  const recent = entries.slice(-10);
+  const pastSummary = recent.length > 1
+    ? recent.slice(0,-1).map(e=>`[${e.date}] 感情:${(e.emotions||[]).join(',')} 因子:${(e.factors||[]).join(',')} 内容:${e.text.slice(0,60)}`).join('\n')
+    : '（初めての記録）';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`あなたは内省を深める日記AIです。今日の日記と過去の記録をもとに、「インスピレーション」を1つ届けてください。
+
+インスピレーションとは：
+- 本人が気づいていない感情のパターンや、潜在的な気持ちへの洞察
+- 批判でも褒めでもなく、鏡のように「そういうことかも」と思わせる一文
+- 友人からの手紙のような、温かく個人的なトーン
+- 80〜120字の日本語で、1段落のみ
+
+本人が言語化できていないことを掘り起こしてください。`,
+        messages:[{role:'user', content:`【プロフィール】\n${profile||'未設定'}\n\n【過去の記録】\n${pastSummary}\n\n【今日 ${today}】\n感情: ${emotions.join(', ')||'未選択'}\n因子: ${factors.join(', ')||'未選択'}\n日記: ${text}`}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text||'エラーが発生しました。';
+    itxt.textContent = reply;
+    // インスピレーションを保存
+    const saved = getEntries();
+    const si = saved.findIndex(e=>e.date===today);
+    if(si>=0) { saved[si].inspi = reply; saveEntries(saved); }
+  } catch {
+    itxt.textContent = 'AI接続エラーが発生しました。';
+  }
+  document.getElementById('save-btn').disabled = false;
+}
+
+// ============================================================
+// インサイトページ
+// ============================================================
+async function renderInsight() {
+  const entries = getEntries();
+  const container = document.getElementById('insight-area');
+
+  if(entries.length < 3) {
+    container.innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--ink3);font-size:14px;line-height:2;">まだデータが少ないです。<br>3日以上記録すると分析が見られます。</div>';
+    return;
+  }
+
+  // 感情ヒートマップ（直近7日）
+  const last7 = getLast7Days();
+  const entriesMap = {};
+  entries.forEach(e => entriesMap[e.date]=e);
+
+  // 感情頻度集計
+  const emoCount = {};
+  entries.forEach(e=>(e.emotions||[]).forEach(em=>emoCount[em]=(emoCount[em]||0)+1));
+  const topEmos = Object.entries(emoCount).sort((a,b)=>b[1]-a[1]).slice(0,6);
+
+  // 因子頻度
+  const facCount = {};
+  entries.forEach(e=>(e.factors||[]).forEach(f=>facCount[f]=(facCount[f]||0)+1));
+  const topFacs = Object.entries(facCount).sort((a,b)=>b[1]-a[1]).slice(0,4);
+
+  // ポジ率
+  const positiveRate = entries.length>0
+    ? Math.round(entries.filter(e=>(e.emotions||[]).some(em=>POSITIVE_EMOS.includes(em))).length/entries.length*100)
+    : 0;
+  const negativeRate = entries.length>0
+    ? Math.round(entries.filter(e=>(e.emotions||[]).some(em=>NEGATIVE_EMOS.includes(em))).length/entries.length*100)
+    : 0;
+
+  // 週インサイト（既存チェック）
+  const weekKey = 'inner_insight_week_'+getWeekKey();
+  const monthKey = 'inner_insight_month_'+getMonthKey();
+  const savedWeekInsight = localStorage.getItem(weekKey)||'';
+  const savedMonthInsight = localStorage.getItem(monthKey)||'';
+
+  container.innerHTML = `
+    <!-- 直近7日ヒートマップ -->
+    <div class="insight-card">
+      <div class="card-label">直近7日の感情ログ</div>
+      <div id="heatmap-area">${buildHeatmap(last7, entriesMap)}</div>
+    </div>
+
+    <!-- 感情バランス -->
+    <div class="insight-card">
+      <div class="card-label">感情バランス（全期間）</div>
+      <canvas id="emo-chart" height="180"></canvas>
+      <div style="display:flex;gap:12px;margin-top:10px;font-size:12px;">
+        <span style="color:var(--teal);">🌿 ポジティブ ${positiveRate}%</span>
+        <span style="color:var(--accent);">🌀 ネガティブ ${negativeRate}%</span>
+      </div>
+    </div>
+
+    <!-- 感情TOP -->
+    ${topEmos.length ? `
+    <div class="insight-card">
+      <div class="card-label">よく感じている感情</div>
+      <div style="margin-top:4px;">
+        ${topEmos.map(([em,cnt])=>`
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;">
+            <span style="font-size:16px;">${EMO_ICONS[em]||'●'}</span>
+            <span style="flex:1;font-size:13px;font-weight:500;">${em}</span>
+            <div style="width:90px;background:var(--bg2);border-radius:4px;height:6px;overflow:hidden;">
+              <div style="width:${Math.round((cnt/topEmos[0][1])*100)}%;height:100%;background:${COLOR_HEX[EMO_COLORS[em]]||'#999'};border-radius:4px;"></div>
+            </div>
+            <span style="font-size:12px;color:var(--ink3);min-width:28px;text-align:right;">${cnt}回</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    ` : ''}
+
+    <!-- 因子TOP -->
+    ${topFacs.length ? `
+    <div class="insight-card">
+      <div class="card-label">感情に影響している因子TOP</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;">
+        ${topFacs.map(([f,cnt],i)=>`<span style="padding:6px 14px;background:${i===0?'var(--accent-soft)':'var(--bg2)'};border:1.5px solid ${i===0?'var(--accent)':'var(--border)'};border-radius:20px;font-size:12px;color:${i===0?'var(--accent)':'var(--ink2)'};font-weight:${i===0?'700':'400'}">${f} ${cnt}回</span>`).join('')}
+      </div>
+    </div>
+    ` : ''}
+
+    <!-- 週インサイト -->
+    <div class="insight-card" id="week-insight-card">
+      <div class="insight-header">
+        <span class="insight-type weekly">WEEKLY INSIGHT</span>
+        <span class="insight-date" id="week-insight-date"></span>
+      </div>
+      <div class="insight-text" id="week-insight-text">
+        ${savedWeekInsight || '<span style="color:var(--ink3);font-size:13px;">まだ今週のインサイトがありません。</span>'}
+      </div>
+      <button class="btn-secondary" onclick="generateWeekInsight()" style="margin-top:12px;">✦ 今週のインサイトを生成</button>
+    </div>
+
+    <!-- 月インサイト -->
+    <div class="insight-card" id="month-insight-card">
+      <div class="insight-header">
+        <span class="insight-type monthly">MONTHLY INSIGHT</span>
+        <span class="insight-date" id="month-insight-date"></span>
+      </div>
+      <div class="insight-text" id="month-insight-text">
+        ${savedMonthInsight || '<span style="color:var(--ink3);font-size:13px;">まだ今月のインサイトがありません。</span>'}
+      </div>
+      <button class="btn-secondary" onclick="generateMonthInsight()" style="margin-top:12px;">✦ 今月のインサイトを生成</button>
+    </div>
+  `;
+
+  requestAnimationFrame(() => drawEmoChart(topEmos));
+}
+
+function buildHeatmap(days, entriesMap) {
+  return days.map(d => {
+    const entry = entriesMap[d];
+    const emos = entry ? (entry.emotions||[]).slice(0,3) : [];
+    const label = d.slice(5).replace('-','/');
+    const cells = emos.length > 0
+      ? emos.map(em=>`<div class="heatmap-cell" title="${em}">${EMO_ICONS[em]||'●'}</div>`).join('')
+      : `<div class="heatmap-cell" style="color:var(--border2);">—</div>`;
+    return `<div class="heatmap-row"><div class="heatmap-label">${label}</div>${cells}</div>`;
+  }).join('');
+}
+
+function getLast7Days() {
+  const days = [];
+  for(let i=6;i>=0;i--) {
+    const d = new Date();
+    d.setDate(d.getDate()-i);
+    days.push(toDateStr(d));
+  }
+  return days;
+}
+
+function getWeekKey() {
+  const d = new Date();
+  const mon = new Date(d.setDate(d.getDate()-d.getDay()+1));
+  return toDateStr(mon);
+}
+function getMonthKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+
+function drawEmoChart(topEmos) {
+  const canvas = document.getElementById('emo-chart');
+  if(!canvas || !topEmos.length) return;
+  const W = canvas.offsetWidth; const H = 180;
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  const n = topEmos.length;
+  const barW = Math.min(40, (W - 40) / n - 10);
+  const maxCount = topEmos[0][1];
+  const padB = 36; const padT = 16;
+  const chartH = H - padB - padT;
+
+  topEmos.forEach(([em, cnt], i) => {
+    const x = 20 + i * (W-40)/n + (W-40)/n/2 - barW/2;
+    const barH = (cnt/maxCount)*chartH;
+    const y = padT + chartH - barH;
+    const color = COLOR_HEX[EMO_COLORS[em]] || '#999';
+
+    // bar
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH, [4,4,0,0]);
+    ctx.fillStyle = color + '99';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.roundRect(x, y, barW, barH, [4,4,0,0]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // icon
+    ctx.font = '14px serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(EMO_ICONS[em]||'', x+barW/2, y-5);
+
+    // label
+    ctx.font = '10px "Noto Sans JP"';
+    ctx.fillStyle = '#a09890';
+    ctx.fillText(em, x+barW/2, H-4);
+  });
+}
+
+// ============================================================
+// 週インサイト生成
+// ============================================================
+async function generateWeekInsight() {
+  const entries = getEntries();
+  const profile = getProfile();
+  const weekKey = getWeekKey();
+  const storageKey = 'inner_insight_week_'+weekKey;
+
+  const txtEl = document.getElementById('week-insight-text');
+  txtEl.innerHTML = '<span style="color:var(--ink3);">生成中 <span class="dot-pulse"><span></span><span></span><span></span></span></span>';
+
+  // 直近7日
+  const last7 = getLast7Days();
+  const entriesMap = {};
+  entries.forEach(e=>entriesMap[e.date]=e);
+  const weekEntries = last7.map(d=>entriesMap[d]).filter(Boolean);
+
+  if(weekEntries.length < 2) {
+    txtEl.textContent = '今週のデータがまだ少ないです。'; return;
+  }
+
+  const summary = weekEntries.map(e=>`[${e.date}] 感情:${(e.emotions||[]).join(',')} 因子:${(e.factors||[]).join(',')} 内容:${e.text.slice(0,80)}`).join('\n');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`あなたは週次インサイトを届けるAIです。この1週間の日記から、以下を分析して届けてください。
+
+① 今週の感情テーマ（ひとことで）
+② 繰り返しのパターンや、潜在的に頭を占めていること
+③ 感情が良かった日の共通因子
+④ 来週意識してほしいこと（1つだけ）
+
+友人からの手紙のように、温かく個人的に。350字以内。`,
+        messages:[{role:'user', content:`【プロフィール】\n${profile||'未設定'}\n\n【今週の記録】\n${summary}`}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text||'エラー';
+    txtEl.textContent = reply;
+    localStorage.setItem(storageKey, reply);
+    document.getElementById('week-insight-date').textContent = toDateStr(new Date());
+  } catch {
+    txtEl.textContent = 'AI接続エラーが発生しました。';
+  }
+}
+
+// ============================================================
+// 月インサイト生成
+// ============================================================
+async function generateMonthInsight() {
+  const entries = getEntries();
+  const profile = getProfile();
+  const monthKey = getMonthKey();
+  const storageKey = 'inner_insight_month_'+monthKey;
+
+  const txtEl = document.getElementById('month-insight-text');
+  txtEl.innerHTML = '<span style="color:var(--ink3);">生成中 <span class="dot-pulse"><span></span><span></span><span></span></span></span>';
+
+  const now = new Date();
+  const monthEntries = entries.filter(e=>{
+    const d = new Date(e.date);
+    return d.getFullYear()===now.getFullYear() && d.getMonth()===now.getMonth();
+  });
+
+  if(monthEntries.length < 3) {
+    txtEl.textContent = '今月のデータがまだ少ないです。'; return;
+  }
+
+  const summary = monthEntries.map(e=>`[${e.date}] 感情:${(e.emotions||[]).join(',')} 因子:${(e.factors||[]).join(',')} 内容:${e.text.slice(0,80)}`).join('\n');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`あなたは月次インサイトを届けるAIです。この1ヶ月の日記から、以下を深く分析してください。
+
+① 今月のあなたを一言で表すと
+② 頭の中を占めていた問題・テーマ（本人が気づいていないかもしれないことも）
+③ 感情が安定していた時期・その共通因子
+④ 来月に向けて、手放してほしいこと・大切にしてほしいこと
+
+批判なく、共感的に。自己理解を深める視点で。450字以内。`,
+        messages:[{role:'user', content:`【プロフィール】\n${profile||'未設定'}\n\n【今月の記録（${monthEntries.length}日分）】\n${summary}`}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text||'エラー';
+    txtEl.textContent = reply;
+    localStorage.setItem(storageKey, reply);
+    document.getElementById('month-insight-date').textContent = toDateStr(new Date());
+  } catch {
+    txtEl.textContent = 'AI接続エラーが発生しました。';
+  }
+}
+
+// ============================================================
+// ログ一覧
+// ============================================================
+function renderLog() {
+  const entries = getEntries().slice().reverse();
+  const container = document.getElementById('log-list');
+  if(!entries.length) {
+    container.innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--ink3);font-size:14px;line-height:2;">まだ記録がありません。<br>「書く」から日記をはじめよう。</div>';
+    return;
+  }
+  container.innerHTML = entries.map((e,i)=>`
+    <div class="log-item" onclick="showDetail(${getEntries().length-1-i})">
+      <div class="log-item-top">
+        <div class="log-date">${formatDate(e.date)}</div>
+        <div class="log-emotions">${(e.emotions||[]).slice(0,3).map(em=>`<span title="${em}">${EMO_ICONS[em]||''}</span>`).join('')}</div>
+      </div>
+      <div class="log-text">${escHtml(e.text)}</div>
+      ${(e.factors||[]).length?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">${e.factors.slice(0,3).map(f=>`<span style="font-size:11px;color:var(--ink3);background:var(--bg2);padding:2px 8px;border-radius:10px;">${f}</span>`).join('')}</div>`:''}
+    </div>
+  `).join('');
+}
+
+function showDetail(idx) {
+  const entry = getEntries()[idx];
+  if(!entry) return;
+  document.getElementById('modal-content').innerHTML = `
+    <div style="font-size:12px;color:var(--ink3);margin-bottom:6px;">${formatDate(entry.date)}</div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+      ${(entry.emotions||[]).map(em=>`<span style="display:inline-flex;align-items:center;gap:4px;padding:5px 12px;background:var(--bg2);border-radius:20px;font-size:12px;">${EMO_ICONS[em]||''}${em}</span>`).join('')}
+    </div>
+    ${(entry.factors||[]).length?`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;">${entry.factors.map(f=>`<span style="font-size:12px;color:var(--accent);background:var(--accent-soft);padding:3px 10px;border-radius:10px;">${f}</span>`).join('')}</div>`:''}
+    <div style="font-size:14px;line-height:1.9;color:var(--ink);white-space:pre-wrap;margin-bottom:${entry.inspi?'16px':'0'}">${escHtml(entry.text)}</div>
+    ${entry.inspi?`<div style="background:#1a1714;border-radius:12px;padding:16px;"><div style="font-size:11px;color:rgba(201,107,58,0.8);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">✦ Inspiration</div><div style="font-size:14px;line-height:1.9;color:rgba(255,255,255,0.88);white-space:pre-wrap;">${escHtml(entry.inspi)}</div></div>`:''}
+  `;
+  document.getElementById('log-modal').classList.add('visible');
+}
+
+function closeModal() { document.getElementById('log-modal').classList.remove('visible'); }
+document.getElementById('log-modal').addEventListener('click', function(e){ if(e.target===this) closeModal(); });
+
+// ============================================================
+// ユーティリティ
+// ============================================================
+function formatDate(s) {
+  const [y,m,d]=s.split('-');
+  const dow='日月火水木金土'[new Date(s).getDay()];
+  return `${y}年${parseInt(m)}月${parseInt(d)}日（${dow}）`;
+}
+function escHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2000);
+}
+
+function confirmDelete() {
+  if(confirm('本当に全記録を削除しますか？')) {
+    localStorage.removeItem(ENTRIES_KEY);
+    updateDataCount(); updateStreak();
+    showToast('全データを削除しました');
+  }
+}
+
+// ============================================================
+init();
+</script>
+</body>
+</html>

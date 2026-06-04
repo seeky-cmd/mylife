@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>blueprint — 人生設計AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0c0f;
+  --bg2: #0f1217;
+  --surface: #141820;
+  --surface2: #1a2030;
+  --border: #232b3a;
+  --border2: #2e3a4e;
+  --gold: #c8a96e;
+  --gold-soft: rgba(200,169,110,0.10);
+  --gold-dim: rgba(200,169,110,0.40);
+  --cyan: #5bbfb5;
+  --cyan-soft: rgba(91,191,181,0.10);
+  --rose: #d4708a;
+  --rose-soft: rgba(212,112,138,0.10);
+  --sage: #7aab8a;
+  --sage-soft: rgba(122,171,138,0.10);
+  --text: #e8e4dc;
+  --text2: #8a8f9e;
+  --text3: #4a5060;
+  --radius: 12px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans JP', sans-serif;
+  font-size: 14px;
+  min-height: 100vh;
+}
+
+/* ノイズテクスチャ */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 0; opacity: 0.4;
+}
+
+/* ナビ */
+.nav {
+  position: fixed; bottom: 0; left: 0; right: 0;
+  background: rgba(10,12,15,0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; z-index: 100;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nav-btn {
+  flex: 1; display: flex; flex-direction: column;
+  align-items: center; gap: 3px; padding: 10px 4px;
+  border: none; background: none; color: var(--text3);
+  font-family: inherit; font-size: 10px; cursor: pointer;
+  transition: color 0.2s;
+}
+.nav-btn.active { color: var(--gold); }
+.nav-icon { font-size: 17px; line-height: 1; }
+
+/* ページ */
+.page { display: none; padding: 28px 16px 90px; max-width: 480px; margin: 0 auto; position: relative; z-index: 1; }
+.page.active { display: block; animation: fu 0.35s ease; }
+@keyframes fu { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+/* ヘッダー */
+.eyebrow { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold-dim); margin-bottom: 8px; }
+.page-title { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 600; color: var(--text); line-height: 1.15; margin-bottom: 6px; }
+.page-title em { font-style: italic; color: var(--gold); }
+.page-sub { font-size: 12px; color: var(--text2); margin-bottom: 28px; line-height: 1.7; }
+
+/* カード */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+.card-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 2px;
+  text-transform: uppercase; color: var(--gold-dim); margin-bottom: 12px;
+}
+.card-hint { font-size: 11px; color: var(--text3); margin-top: 8px; line-height: 1.6; }
+
+/* 入力 */
+textarea, input[type="text"], input[type="number"] {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.8;
+  padding: 12px 14px;
+  resize: none;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+textarea:focus, input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px var(--gold-soft); }
+textarea::placeholder, input::placeholder { color: var(--text3); font-size: 13px; }
+input[type="number"] { width: auto; min-width: 70px; }
+
+/* ステップインジケーター */
+.steps-row { display: flex; gap: 6px; margin-bottom: 24px; }
+.step-dot {
+  flex: 1; height: 3px; border-radius: 2px;
+  background: var(--border);
+  transition: background 0.3s;
+}
+.step-dot.done { background: var(--gold); }
+.step-dot.active { background: var(--gold-dim); }
+
+/* ボタン */
+.btn-primary {
+  width: 100%; padding: 15px;
+  background: var(--gold); color: #0a0c0f;
+  border: none; border-radius: var(--radius);
+  font-family: inherit; font-size: 15px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; letter-spacing: 0.5px;
+  margin-top: 12px;
+}
+.btn-primary:hover { background: #e0c07a; }
+.btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+.btn-outline {
+  width: 100%; padding: 13px;
+  background: transparent; color: var(--text2);
+  border: 1px solid var(--border2); border-radius: var(--radius);
+  font-family: inherit; font-size: 14px;
+  cursor: pointer; transition: all 0.2s;
+  margin-top: 8px;
+}
+.btn-outline:hover { border-color: var(--gold-dim); color: var(--gold); }
+.btn-small {
+  padding: 8px 18px;
+  background: transparent; color: var(--gold);
+  border: 1px solid var(--gold-dim); border-radius: 20px;
+  font-family: inherit; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s;
+}
+.btn-small:hover { background: var(--gold-soft); }
+
+/* 区切りタグ */
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 12px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+  cursor: pointer; user-select: none;
+  transition: all 0.15s;
+}
+.tag-chip.gold { background: var(--gold-soft); border: 1px solid var(--gold-dim); color: var(--gold); }
+.tag-chip.cyan { background: var(--cyan-soft); border: 1px solid var(--cyan); color: var(--cyan); }
+.tag-chip.rose { background: var(--rose-soft); border: 1px solid var(--rose); color: var(--rose); }
+.tag-chip.sage { background: var(--sage-soft); border: 1px solid var(--sage); color: var(--sage); }
+
+/* ロードマップ */
+.roadmap-section { margin-bottom: 20px; }
+.rm-header {
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 12px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.rm-badge {
+  padding: 4px 12px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+}
+.rm-badge.vision { background: var(--gold-soft); color: var(--gold); }
+.rm-badge.year { background: var(--cyan-soft); color: var(--cyan); }
+.rm-badge.month { background: var(--rose-soft); color: var(--rose); }
+.rm-badge.week { background: var(--sage-soft); color: var(--sage); }
+.rm-badge.habit { background: rgba(255,255,255,0.05); color: var(--text2); border: 1px solid var(--border2); }
+.rm-title { font-size: 13px; font-weight: 700; color: var(--text); }
+.rm-body { font-size: 14px; line-height: 1.9; color: var(--text); white-space: pre-wrap; }
+
+/* AIボックス */
+.ai-box {
+  background: linear-gradient(135deg, var(--surface) 0%, rgba(200,169,110,0.04) 100%);
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-top: 14px;
+  display: none;
+}
+.ai-box.visible { display: block; animation: fu 0.3s ease; }
+.ai-box-label {
+  font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+}
+.ai-box-label::after { content: ''; flex: 1; height: 1px; background: var(--gold-soft); }
+.ai-content { font-size: 14px; line-height: 1.95; color: var(--text); white-space: pre-wrap; }
+
+/* dot pulse */
+.dp { display: inline-flex; gap: 4px; vertical-align: middle; }
+.dp span { width: 5px; height: 5px; background: currentColor; border-radius: 50%; animation: dpa 1.2s ease-in-out infinite; }
+.dp span:nth-child(2) { animation-delay: 0.2s; }
+.dp span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dpa { 0%,80%,100%{opacity:0.2;transform:scale(0.8)} 40%{opacity:1;transform:scale(1)} }
+
+/* 分割入力行 */
+.input-row { display: flex; gap: 10px; align-items: flex-start; }
+.input-row > * { flex: 1; }
+.input-row .label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+
+/* チェックリスト */
+.checklist-item {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--border);
+}
+.checklist-item:last-child { border-bottom: none; }
+.check-box {
+  width: 20px; height: 20px; border-radius: 6px;
+  border: 1.5px solid var(--border2); flex-shrink: 0;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s; margin-top: 1px;
+}
+.check-box.checked { background: var(--gold); border-color: var(--gold); }
+.check-box.checked::after { content: '✓'; font-size: 12px; color: #0a0c0f; font-weight: 700; }
+.check-text { font-size: 13px; color: var(--text); line-height: 1.7; flex: 1; }
+.check-text.done { text-decoration: line-through; color: var(--text3); }
+.check-category { font-size: 10px; color: var(--text3); margin-top: 2px; }
+
+/* ステージ */
+.stage-block { margin-bottom: 8px; }
+.stage-toggle {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 14px 18px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); cursor: pointer; transition: all 0.2s;
+}
+.stage-toggle:hover { border-color: var(--border2); }
+.stage-toggle.open { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom-color: transparent; }
+.stage-content {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-top: none; border-bottom-left-radius: var(--radius); border-bottom-right-radius: var(--radius);
+  padding: 16px 18px; display: none;
+}
+.stage-content.open { display: block; }
+.stage-arrow { font-size: 12px; color: var(--text3); transition: transform 0.2s; }
+.stage-toggle.open .stage-arrow { transform: rotate(180deg); }
+
+/* toast */
+.toast {
+  position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%) translateY(10px);
+  background: var(--surface2); color: var(--text);
+  border: 1px solid var(--border2);
+  padding: 10px 20px; border-radius: 20px;
+  font-size: 13px; z-index: 9999; opacity: 0; transition: all 0.3s; pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* 進捗リング */
+.progress-ring-wrap { display: flex; align-items: center; gap: 16px; }
+.progress-ring { flex-shrink: 0; }
+.ring-text { font-family: 'Cormorant Garamond', serif; font-size: 22px; font-weight: 600; fill: var(--gold); }
+.ring-sub { font-size: 10px; fill: var(--text3); }
+
+/* スクロール */
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+
+/* モーダル */
+.modal-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(0,0,0,0.7); z-index: 200;
+  padding: 20px; overflow-y: auto; backdrop-filter: blur(6px);
+}
+.modal-overlay.visible { display: flex; align-items: flex-start; justify-content: center; }
+.modal-box {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 22px;
+  width: 100%; max-width: 480px; margin-top: 40px;
+  box-shadow: 0 16px 60px rgba(0,0,0,0.6);
+}
+.modal-close {
+  float: right; background: none; border: none;
+  color: var(--text3); font-size: 22px; cursor: pointer; padding: 0 0 12px 12px;
+}
+</style>
+</head>
+<body>
+
+<!-- ===== PAGE: 設計 ===== -->
+<div class="page active" id="page-design">
+  <div class="eyebrow">Life Blueprint</div>
+  <div class="page-title">未来を<em>設計</em>する</div>
+  <div class="page-sub">ビジョンを入力すると、AIが年・月・週に落とし込んでロードマップを作ります。</div>
+
+  <!-- ステップインジケーター -->
+  <div class="steps-row" id="steps-row">
+    <div class="step-dot active" id="dot-0"></div>
+    <div class="step-dot" id="dot-1"></div>
+    <div class="step-dot" id="dot-2"></div>
+    <div class="step-dot" id="dot-3"></div>
+    <div class="step-dot" id="dot-4"></div>
+  </div>
+
+  <!-- STEP 0: 基本情報 -->
+  <div id="step-0">
+    <div class="card">
+      <div class="card-label">Step 1 — あなたについて</div>
+      <div class="label" style="font-size:12px;color:var(--text2);margin-bottom:6px;">現在の年齢</div>
+      <input type="number" id="current-age" placeholder="31" min="10" max="99" style="width:80px;margin-bottom:14px;">
+      <div class="label" style="font-size:12px;color:var(--text2);margin-bottom:6px;">現在の状況・職業・強み（自由に）</div>
+      <textarea id="current-situation" rows="3" placeholder="例：フリーランス、管理栄養士資格あり、事務スキル高い、Claudeを活用中、月収を増やしたい、東京移住を検討中"></textarea>
+      <div class="card-hint">ここに書いた情報がAIの分析の土台になります。正直に書くほど精度が上がります。</div>
+    </div>
+    <button class="btn-primary" onclick="nextStep(0)">次へ →</button>
+  </div>
+
+  <!-- STEP 1: 10年ビジョン -->
+  <div id="step-1" style="display:none;">
+    <div class="card">
+      <div class="card-label">Step 2 — 10年後のビジョン</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px;">10年後（<span id="age-10y"></span>歳ごろ）、どんな人生を生きていたいですか？</div>
+      <textarea id="vision-10y" rows="5" placeholder="例：東京に移住して、自分のコンテンツで月30万以上稼いでいる。健康で、好きな場所で働けていて、自分のことが好きでいられる。"></textarea>
+      <div style="margin-top:16px;font-size:12px;color:var(--text2);margin-bottom:8px;">収入の目標（任意）</div>
+      <input type="text" id="income-goal" placeholder="例：月30万円、年収500万" style="width:100%;margin-bottom:0;">
+    </div>
+    <button class="btn-primary" onclick="nextStep(1)">次へ →</button>
+    <button class="btn-outline" onclick="prevStep(1)">← 戻る</button>
+  </div>
+
+  <!-- STEP 2: 3年目標 -->
+  <div id="step-2" style="display:none;">
+    <div class="card">
+      <div class="card-label">Step 3 — 3年以内にやること</div>
+      <div style="font-size:13px;color:var(--text2);margin-bottom:12px;"><span id="age-3y"></span>歳までに達成したいことを書いてください。</div>
+      <textarea id="goal-3y" rows="4" placeholder="例：東京移住、月収+10万を安定させる、コンテンツ資産を3つ作る、副業収入を本業超えにする"></textarea>
+    </div>
+    <div class="card">
+      <div class="card-label">Step 3b — 変えたいこと・やめたいこと</div>
+      <textarea id="want-change" rows="3" placeholder="例：なんとなく過ごす休日をなくしたい、SNSの無駄見をやめたい、自己批判の癖を直したい"></textarea>
+    </div>
+    <button class="btn-primary" onclick="nextStep(2)">次へ →</button>
+    <button class="btn-outline" onclick="prevStep(2)">← 戻る</button>
+  </div>
+
+  <!-- STEP 3: 習慣・今年 -->
+  <div id="step-3" style="display:none;">
+    <div class="card">
+      <div class="card-label">Step 4 — 習慣化したいこと</div>
+      <textarea id="habits" rows="3" placeholder="例：毎朝30分の学習、週3回の運動、毎日日記を書く、月1回収支を見直す"></textarea>
+    </div>
+    <div class="card">
+      <div class="card-label">Step 4b — 今年（<span id="this-year"></span>年）にやること</div>
+      <textarea id="this-year-goals" rows="3" placeholder="例：貴婦人のたまごを毎日更新する、フリーランス収入+5万達成、東京を下見する"></textarea>
+    </div>
+    <button class="btn-primary" onclick="nextStep(3)">次へ →</button>
+    <button class="btn-outline" onclick="prevStep(3)">← 戻る</button>
+  </div>
+
+  <!-- STEP 4: 確認・生成 -->
+  <div id="step-4" style="display:none;">
+    <div class="card" style="border-color:var(--gold-dim);">
+      <div class="card-label">入力内容の確認</div>
+      <div id="confirm-summary" style="font-size:13px;color:var(--text2);line-height:2;"></div>
+    </div>
+    <button class="btn-primary" id="generate-btn" onclick="generateRoadmap()">✦ ロードマップを生成する</button>
+    <button class="btn-outline" onclick="prevStep(4)">← 戻る</button>
+
+    <div class="ai-box" id="roadmap-box">
+      <div class="ai-box-label">AI Roadmap</div>
+      <div id="roadmap-content" class="ai-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: ロードマップ ===== -->
+<div class="page" id="page-roadmap">
+  <div class="eyebrow">Roadmap</div>
+  <div class="page-title">あなたの<em>地図</em></div>
+  <div class="page-sub">保存されたロードマップ。いつでも編集できます。</div>
+
+  <div id="roadmap-display">
+    <div style="text-align:center;padding:40px 0;color:var(--text3);font-size:14px;line-height:2;">
+      まだロードマップがありません。<br>「設計」タブから作成してください。
+    </div>
+  </div>
+
+  <div id="roadmap-actions" style="display:none;">
+    <button class="btn-outline" onclick="regenRoadmap()" style="margin-top:0;">✦ AIに再生成してもらう</button>
+  </div>
+</div>
+
+<!-- ===== PAGE: 今週 ===== -->
+<div class="page" id="page-week">
+  <div class="eyebrow">This Week</div>
+  <div class="page-title">今週の<em>行動</em></div>
+  <div class="page-sub" id="week-range-sub"></div>
+
+  <div id="week-area">
+    <div style="text-align:center;padding:40px 0;color:var(--text3);font-size:14px;line-height:2;">
+      ロードマップを作成すると<br>今週のタスクが表示されます。
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE: 振り返り ===== -->
+<div class="page" id="page-review">
+  <div class="eyebrow">Review</div>
+  <div class="page-title">ふりかえり</div>
+  <div class="page-sub">週・月単位でAIと一緒に整理する。</div>
+
+  <div class="card">
+    <div class="card-label">今週のふりかえり</div>
+    <textarea id="review-text" rows="4" placeholder="今週やれたこと、やれなかったこと、気づいたことを書いてください。"></textarea>
+    <button class="btn-primary" onclick="generateReview()" style="margin-top:10px;">AIにフィードバックをもらう</button>
+  </div>
+
+  <div class="ai-box" id="review-box">
+    <div class="ai-box-label">AI Feedback</div>
+    <div id="review-content" class="ai-content"></div>
+  </div>
+
+  <div id="past-reviews" style="margin-top:20px;"></div>
+</div>
+
+<!-- toast -->
+<div class="toast" id="toast"></div>
+
+<!-- nav -->
+<nav class="nav">
+  <button class="nav-btn active" id="nav-design" onclick="goTo('design')"><span class="nav-icon">✦</span>設計</button>
+  <button class="nav-btn" id="nav-roadmap" onclick="goTo('roadmap')"><span class="nav-icon">🗺</span>地図</button>
+  <button class="nav-btn" id="nav-week" onclick="goTo('week')"><span class="nav-icon">⚡</span>今週</button>
+  <button class="nav-btn" id="nav-review" onclick="goTo('review')"><span class="nav-icon">📝</span>振り返り</button>
+</nav>
+
+<script>
+// ============================================================
+// 定数
+// ============================================================
+const DATA_KEY = 'blueprint_v1_data';
+const REVIEWS_KEY = 'blueprint_v1_reviews';
+
+// ============================================================
+// 初期化
+// ============================================================
+function init() {
+  const now = new Date();
+  const age = parseInt(localStorage.getItem('blueprint_age') || '31');
+  document.getElementById('age-10y').textContent = age + 10;
+  document.getElementById('age-3y').textContent = age + 3;
+  document.getElementById('this-year').textContent = now.getFullYear();
+
+  // 週の範囲
+  const mon = getMonday(now);
+  const sun = new Date(mon); sun.setDate(sun.getDate()+6);
+  document.getElementById('week-range-sub').textContent =
+    `${mon.getMonth()+1}/${mon.getDate()}（月）〜 ${sun.getMonth()+1}/${sun.getDate()}（日）`;
+
+  // 保存データを復元
+  const saved = getSavedData();
+  if(saved) {
+    if(saved.currentAge) document.getElementById('current-age').value = saved.currentAge;
+    if(saved.currentSituation) document.getElementById('current-situation').value = saved.currentSituation;
+    if(saved.vision10y) document.getElementById('vision-10y').value = saved.vision10y;
+    if(saved.incomeGoal) document.getElementById('income-goal').value = saved.incomeGoal;
+    if(saved.goal3y) document.getElementById('goal-3y').value = saved.goal3y;
+    if(saved.wantChange) document.getElementById('want-change').value = saved.wantChange;
+    if(saved.habits) document.getElementById('habits').value = saved.habits;
+    if(saved.thisYearGoals) document.getElementById('this-year-goals').value = saved.thisYearGoals;
+  }
+
+  renderPastReviews();
+}
+
+function getSavedData() { try { return JSON.parse(localStorage.getItem(DATA_KEY))||null; } catch { return null; } }
+function saveData(obj) { localStorage.setItem(DATA_KEY, JSON.stringify(obj)); }
+function getMonday(d) { const m=new Date(d); const day=m.getDay(); const diff=m.getDate()-day+(day===0?-6:1); m.setDate(diff); return m; }
+
+// ============================================================
+// ステップ管理
+// ============================================================
+let currentStep = 0;
+
+function nextStep(from) {
+  // バリデーション
+  if(from===0) {
+    const age = document.getElementById('current-age').value;
+    if(!age) { showToast('年齢を入力してください'); return; }
+    const a = parseInt(age);
+    document.getElementById('age-10y').textContent = a+10;
+    document.getElementById('age-3y').textContent = a+3;
+    localStorage.setItem('blueprint_age', age);
+  }
+  if(from===1 && !document.getElementById('vision-10y').value.trim()) {
+    showToast('10年後のビジョンを入力してください'); return;
+  }
+
+  document.getElementById('step-'+from).style.display='none';
+  document.getElementById('step-'+(from+1)).style.display='block';
+  currentStep = from+1;
+  updateDots();
+
+  if(from+1===4) buildConfirmSummary();
+}
+
+function prevStep(from) {
+  document.getElementById('step-'+from).style.display='none';
+  document.getElementById('step-'+(from-1)).style.display='block';
+  currentStep = from-1;
+  updateDots();
+}
+
+function updateDots() {
+  for(let i=0;i<5;i++){
+    const d = document.getElementById('dot-'+i);
+    d.className = 'step-dot' + (i<currentStep?' done':i===currentStep?' active':'');
+  }
+}
+
+function buildConfirmSummary() {
+  const items = [
+    ['現在', document.getElementById('current-situation').value || '—'],
+    ['10年ビジョン', document.getElementById('vision-10y').value || '—'],
+    ['収入目標', document.getElementById('income-goal').value || '—'],
+    ['3年以内', document.getElementById('goal-3y').value || '—'],
+    ['変えたいこと', document.getElementById('want-change').value || '—'],
+    ['習慣化', document.getElementById('habits').value || '—'],
+    ['今年', document.getElementById('this-year-goals').value || '—'],
+  ];
+  document.getElementById('confirm-summary').innerHTML = items.map(([k,v])=>
+    `<div style="margin-bottom:10px;"><span style="font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--gold-dim);">${k}</span><div style="color:var(--text);margin-top:2px;">${escHtml(v)}</div></div>`
+  ).join('');
+}
+
+// ============================================================
+// ロードマップ生成
+// ============================================================
+async function generateRoadmap() {
+  const age = document.getElementById('current-age').value || '31';
+  const situation = document.getElementById('current-situation').value;
+  const vision = document.getElementById('vision-10y').value;
+  const income = document.getElementById('income-goal').value;
+  const goal3y = document.getElementById('goal-3y').value;
+  const change = document.getElementById('want-change').value;
+  const habits = document.getElementById('habits').value;
+  const thisYear = document.getElementById('this-year-goals').value;
+
+  // データ保存
+  saveData({ currentAge:age, currentSituation:situation, vision10y:vision,
+    incomeGoal:income, goal3y, wantChange:change, habits, thisYearGoals:thisYear });
+
+  const btn = document.getElementById('generate-btn');
+  const box = document.getElementById('roadmap-box');
+  const content = document.getElementById('roadmap-content');
+  btn.disabled = true;
+  box.classList.add('visible');
+  content.innerHTML = `<span style="color:var(--gold-dim);">設計中 <span class="dp"><span></span><span></span><span></span></span></span>`;
+
+  const now = new Date();
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`あなたは人生設計の専門コーチです。入力情報をもとに、逆算型の具体的なロードマップを作成してください。
+
+【出力形式】（各セクションを明確に区切って）
+
+■ 10年ビジョン（1〜2文で本質を言語化）
+
+■ 3年以内の主要マイルストーン（3〜4項目）
+
+■ 今年（${now.getFullYear()}年）の重点テーマと月次目標
+→ 上半期・下半期に分けて
+
+■ 今月（${now.getMonth()+1}月）に集中すること（2〜3項目）
+
+■ 今週からすぐ始める行動（3項目、具体的に）
+
+■ 習慣設計（週次ルーティンの提案）
+
+■ 潜在的な課題と対処法（AIの洞察）
+
+具体的かつ実行可能な内容で。合計600字以内。`,
+        messages:[{role:'user', content:`年齢: ${age}歳（${now.getFullYear()}年現在）\n現状: ${situation}\n10年ビジョン: ${vision}\n収入目標: ${income||'未設定'}\n3年以内: ${goal3y}\n変えたいこと: ${change}\n習慣化: ${habits}\n今年: ${thisYear}`}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text||'エラーが発生しました。';
+    content.textContent = reply;
+
+    // ロードマップ保存
+    const saved = getSavedData() || {};
+    saved.roadmap = reply;
+    saved.roadmapDate = new Date().toISOString();
+    saveData(saved);
+
+    showToast('ロードマップを保存しました');
+    setTimeout(()=>goTo('roadmap'), 1500);
+  } catch {
+    content.textContent = 'AI接続エラーが発生しました。';
+  }
+  btn.disabled = false;
+}
+
+// ============================================================
+// ロードマップ表示
+// ============================================================
+function renderRoadmap() {
+  const saved = getSavedData();
+  const container = document.getElementById('roadmap-display');
+  const actions = document.getElementById('roadmap-actions');
+
+  if(!saved || !saved.roadmap) {
+    container.innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--text3);font-size:14px;line-height:2;">まだロードマップがありません。<br>「設計」タブから作成してください。</div>';
+    actions.style.display='none';
+    return;
+  }
+
+  actions.style.display='block';
+
+  // セクション分解してカラフルに表示
+  const sections = parseRoadmapSections(saved.roadmap);
+  const badgeClasses = ['vision','year','month','week','habit','habit','habit'];
+  const icons = ['✦','📅','🎯','⚡','🌿','💡','⚠️'];
+
+  container.innerHTML = `
+    <div style="font-size:11px;color:var(--text3);margin-bottom:16px;">最終更新: ${saved.roadmapDate ? new Date(saved.roadmapDate).toLocaleDateString('ja-JP') : '—'}</div>
+    ${sections.map((s,i)=>`
+      <div class="stage-block">
+        <div class="stage-toggle" onclick="toggleStage(this)">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="rm-badge ${badgeClasses[i]||'habit'}">${icons[i]||'■'} ${s.title}</span>
+          </div>
+          <span class="stage-arrow">▼</span>
+        </div>
+        <div class="stage-content">
+          <div class="rm-body">${escHtml(s.body)}</div>
+        </div>
+      </div>
+    `).join('')}
+  `;
+
+  // 今週タスクも更新
+  renderWeekTasks(saved.roadmap);
+}
+
+function parseRoadmapSections(text) {
+  const lines = text.split('\n');
+  const sections = [];
+  let current = null;
+  for(const line of lines) {
+    if(line.startsWith('■')) {
+      if(current) sections.push(current);
+      current = { title: line.replace('■','').trim(), body:'' };
+    } else if(current) {
+      current.body += (current.body?'\n':'')+line;
+    }
+  }
+  if(current) sections.push(current);
+  return sections.length > 0 ? sections : [{ title:'ロードマップ', body:text }];
+}
+
+function toggleStage(el) {
+  el.classList.toggle('open');
+  el.nextElementSibling.classList.toggle('open');
+}
+
+// ============================================================
+// 今週タスク
+// ============================================================
+function renderWeekTasks(roadmapText) {
+  const container = document.getElementById('week-area');
+  if(!roadmapText) return;
+
+  const WEEK_TASKS_KEY = 'blueprint_week_tasks_'+getWeekKey();
+  let tasks = [];
+  try { tasks = JSON.parse(localStorage.getItem(WEEK_TASKS_KEY))||[]; } catch {}
+
+  if(tasks.length === 0) {
+    // ロードマップから今週タスクを抽出
+    const lines = roadmapText.split('\n');
+    let inWeek = false;
+    for(const line of lines) {
+      if(line.includes('今週') || line.includes('すぐ始める')) { inWeek=true; continue; }
+      if(inWeek && line.startsWith('■')) { inWeek=false; continue; }
+      if(inWeek && line.trim() && !line.startsWith('■')) {
+        const t = line.replace(/^[→・\-\d\.]+\s*/,'').trim();
+        if(t) tasks.push({ text:t, done:false, id:Date.now()+Math.random() });
+      }
+    }
+    if(tasks.length > 0) localStorage.setItem(WEEK_TASKS_KEY, JSON.stringify(tasks));
+  }
+
+  if(tasks.length === 0) {
+    container.innerHTML = '<div style="text-align:center;padding:40px 0;color:var(--text3);font-size:14px;line-height:2;">ロードマップを作成すると<br>今週のタスクが表示されます。</div>';
+    return;
+  }
+
+  const doneCount = tasks.filter(t=>t.done).length;
+  const pct = Math.round(doneCount/tasks.length*100);
+
+  container.innerHTML = `
+    <div class="card" style="border-color:var(--border2);">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <div>
+          <div class="card-label" style="margin-bottom:4px;">今週の達成率</div>
+          <div style="font-family:'Cormorant Garamond',serif;font-size:28px;font-weight:600;color:var(--gold);">${pct}<span style="font-size:16px;">%</span></div>
+        </div>
+        <svg width="60" height="60" viewBox="0 0 60 60" class="progress-ring">
+          <circle cx="30" cy="30" r="24" fill="none" stroke="var(--border)" stroke-width="4"/>
+          <circle cx="30" cy="30" r="24" fill="none" stroke="var(--gold)" stroke-width="4"
+            stroke-dasharray="${2*Math.PI*24}" stroke-dashoffset="${2*Math.PI*24*(1-pct/100)}"
+            stroke-linecap="round" transform="rotate(-90 30 30)" style="transition:stroke-dashoffset 0.6s ease;"/>
+          <text x="30" y="35" text-anchor="middle" class="ring-text" style="font-size:13px;">${doneCount}/${tasks.length}</text>
+        </svg>
+      </div>
+      <div id="task-list">
+        ${tasks.map((t,i)=>`
+          <div class="checklist-item" id="task-${i}">
+            <div class="check-box ${t.done?'checked':''}" onclick="toggleTask(${i})"></div>
+            <div class="check-text ${t.done?'done':''}">${escHtml(t.text)}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <button class="btn-outline" onclick="addTaskModal()" style="margin-top:0;">＋ タスクを追加</button>
+    <button class="btn-outline" onclick="genWeekTasksAI()" style="margin-top:8px;">✦ AIに今週タスクを再提案してもらう</button>
+    <div class="ai-box" id="week-ai-box" style="margin-top:12px;">
+      <div class="ai-box-label">AI Weekly Tasks</div>
+      <div id="week-ai-content" class="ai-content"></div>
+    </div>
+  `;
+}
+
+function getWeekKey() {
+  return getMonday(new Date()).toISOString().split('T')[0];
+}
+
+function toggleTask(i) {
+  const WEEK_TASKS_KEY = 'blueprint_week_tasks_'+getWeekKey();
+  let tasks = []; try { tasks=JSON.parse(localStorage.getItem(WEEK_TASKS_KEY))||[]; } catch {}
+  if(tasks[i]) tasks[i].done = !tasks[i].done;
+  localStorage.setItem(WEEK_TASKS_KEY, JSON.stringify(tasks));
+  renderWeekTasks(getSavedData()?.roadmap||'');
+}
+
+async function genWeekTasksAI() {
+  const saved = getSavedData();
+  if(!saved || !saved.roadmap) { showToast('先にロードマップを作成してください'); return; }
+
+  const box = document.getElementById('week-ai-box');
+  const content = document.getElementById('week-ai-content');
+  box.classList.add('visible');
+  content.innerHTML = `<span style="color:var(--gold-dim);">考え中 <span class="dp"><span></span><span></span><span></span></span></span>`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`今週（月〜日）に実行できる具体的なタスクを3〜5個提案してください。
+1つのタスクは1文で、具体的に（「〇〇を△△する」形式）。
+箇条書きで。ロードマップの方向性に沿って。`,
+        messages:[{role:'user', content:`ロードマップ:\n${saved.roadmap}\n\n今日の日付: ${new Date().toLocaleDateString('ja-JP')}`}]
+      })
+    });
+    const data = await res.json();
+    content.textContent = data.content?.[0]?.text||'エラー';
+  } catch { content.textContent = 'AI接続エラー'; }
+}
+
+// ============================================================
+// ふりかえり
+// ============================================================
+async function generateReview() {
+  const text = document.getElementById('review-text').value.trim();
+  if(!text) { showToast('ふりかえりを入力してください'); return; }
+  const saved = getSavedData();
+
+  const box = document.getElementById('review-box');
+  const content = document.getElementById('review-content');
+  box.classList.add('visible');
+  content.innerHTML = `<span style="color:var(--gold-dim);">分析中 <span class="dp"><span></span><span></span><span></span></span></span>`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`週次ふりかえりへのフィードバックをしてください。
+
+① できたことの評価（具体的に褒める）
+② できなかったことへの洞察（責めず、原因を一緒に考える）
+③ 来週の調整提案（1〜2点、具体的に）
+④ ビジョンとのずれがあれば指摘
+
+温かく、正直に。250字以内。`,
+        messages:[{role:'user', content:`ロードマップ:\n${saved?.roadmap||'未設定'}\n\n今週のふりかえり:\n${text}`}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text||'エラー';
+    content.textContent = reply;
+
+    // 保存
+    const reviews = getReviews();
+    reviews.push({ date:new Date().toISOString(), text, feedback:reply });
+    localStorage.setItem(REVIEWS_KEY, JSON.stringify(reviews));
+    renderPastReviews();
+  } catch { content.textContent = 'AI接続エラー'; }
+}
+
+function getReviews() { try { return JSON.parse(localStorage.getItem(REVIEWS_KEY))||[]; } catch { return []; } }
+
+function renderPastReviews() {
+  const reviews = getReviews().slice().reverse().slice(0,5);
+  const container = document.getElementById('past-reviews');
+  if(!reviews.length) { container.innerHTML=''; return; }
+  container.innerHTML = `
+    <div style="font-size:12px;color:var(--text3);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">Past Reviews</div>
+    ${reviews.map(r=>`
+      <div class="card" style="margin-bottom:10px;">
+        <div style="font-size:11px;color:var(--text3);margin-bottom:8px;">${new Date(r.date).toLocaleDateString('ja-JP')}</div>
+        <div style="font-size:13px;color:var(--text2);line-height:1.7;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escHtml(r.text)}</div>
+        ${r.feedback?`<div style="background:rgba(200,169,110,0.06);border:1px solid var(--gold-dim);border-radius:8px;padding:12px;font-size:13px;color:var(--text);line-height:1.8;">${escHtml(r.feedback)}</div>`:''}
+      </div>
+    `).join('')}
+  `;
+}
+
+// ============================================================
+// ページ切替
+// ============================================================
+function goTo(name) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('active');
+  if(name==='roadmap') renderRoadmap();
+  if(name==='week') {
+    const saved = getSavedData();
+    renderWeekTasks(saved?.roadmap||'');
+  }
+  if(name==='review') renderPastReviews();
+}
+
+async function regenRoadmap() {
+  goTo('design');
+  setTimeout(()=>{ document.getElementById('step-4').style.display='block'; buildConfirmSummary(); }, 100);
+}
+
+// ============================================================
+// ユーティリティ
+// ============================================================
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// ============================================================
+init();
+</script>
+</body>
+</html>

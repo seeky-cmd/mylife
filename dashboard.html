@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>my — ダッシュボード</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Noto+Sans+JP:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:       #0c0d10;
+  --surface:  #13151b;
+  --surface2: #191c25;
+  --border:   #21252f;
+  --border2:  #2d3340;
+  --gold:     #c8a96e;
+  --gold-s:   rgba(200,169,110,0.12);
+  --gold-d:   rgba(200,169,110,0.35);
+  --teal:     #5bbfb5;
+  --teal-s:   rgba(91,191,181,0.10);
+  --rose:     #d4708a;
+  --rose-s:   rgba(212,112,138,0.10);
+  --sage:     #7aab8a;
+  --sage-s:   rgba(122,171,138,0.10);
+  --ink:      #e8e4dc;
+  --ink2:     #8a8f9e;
+  --ink3:     #44495a;
+  --r:        14px;
+  --sh:       0 4px 28px rgba(0,0,0,0.45);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{background:var(--bg);color:var(--ink);font-family:'Noto Sans JP',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden;}
+
+/* グレイン */
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");pointer-events:none;z-index:0;}
+
+/* ヘッダー */
+.header{
+  padding:32px 20px 0;
+  max-width:480px;margin:0 auto;
+  position:relative;z-index:1;
+}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;}
+.date-label{font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--ink3);}
+.greeting{font-family:'Cormorant Garamond',serif;font-size:30px;font-weight:600;line-height:1.2;color:var(--ink);}
+.greeting em{font-style:italic;color:var(--gold);}
+.header-sub{font-size:12px;color:var(--ink2);margin-top:4px;margin-bottom:24px;line-height:1.7;}
+
+/* スコアバッジ */
+.score-row{display:flex;gap:10px;margin-bottom:24px;}
+.score-chip{
+  flex:1;background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:14px 12px;text-align:center;
+  box-shadow:var(--sh);
+}
+.score-val{font-family:'Cormorant Garamond',serif;font-size:26px;font-weight:600;}
+.score-lbl{font-size:10px;color:var(--ink3);margin-top:3px;letter-spacing:1px;text-transform:uppercase;}
+
+/* セクション */
+.section{max-width:480px;margin:0 auto 16px;padding:0 16px;position:relative;z-index:1;}
+.section-eyebrow{font-size:10px;letter-spacing:2.5px;text-transform:uppercase;color:var(--ink3);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.section-eyebrow::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* カード */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px;box-shadow:var(--sh);}
+.card+.card{margin-top:10px;}
+
+/* インスピレーション */
+.inspi-card{
+  background:linear-gradient(135deg,#16181f 0%,#1e1a14 100%);
+  border:1px solid var(--gold-d);border-radius:var(--r);
+  padding:20px;box-shadow:var(--sh);position:relative;overflow:hidden;
+}
+.inspi-card::before{
+  content:'';position:absolute;top:-40px;right:-40px;
+  width:150px;height:150px;
+  background:radial-gradient(circle,rgba(200,169,110,0.18),transparent 65%);
+  border-radius:50%;
+}
+.inspi-eyebrow{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gold-d);margin-bottom:10px;}
+.inspi-text{font-size:15px;line-height:1.9;color:rgba(232,228,220,0.92);position:relative;}
+.inspi-date{font-size:11px;color:var(--ink3);margin-top:10px;}
+
+/* 感情チップ */
+.emo-row{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;}
+.emo-chip{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;}
+.emo-chip.teal{background:var(--teal-s);color:var(--teal);}
+.emo-chip.gold{background:var(--gold-s);color:var(--gold);}
+.emo-chip.rose{background:var(--rose-s);color:var(--rose);}
+.emo-chip.sage{background:var(--sage-s);color:var(--sage);}
+.emo-chip.neutral{background:rgba(255,255,255,0.05);color:var(--ink2);}
+
+/* チェックリスト */
+.task-item{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);}
+.task-item:last-child{border-bottom:none;padding-bottom:0;}
+.task-check{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border2);flex-shrink:0;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.15s;margin-top:1px;}
+.task-check.done{background:var(--gold);border-color:var(--gold);}
+.task-check.done::after{content:'✓';font-size:11px;color:#0c0d10;font-weight:700;}
+.task-text{font-size:13px;color:var(--ink);line-height:1.7;flex:1;}
+.task-text.done{text-decoration:line-through;color:var(--ink3);}
+
+/* アクションボタン */
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px;}
+.action-btn{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px 14px;
+  display:flex;flex-direction:column;gap:6px;
+  cursor:pointer;transition:all 0.2s;text-align:left;
+  font-family:inherit;box-shadow:var(--sh);
+  text-decoration:none;
+}
+.action-btn:hover{border-color:var(--gold-d);background:var(--surface2);}
+.action-icon{font-size:22px;line-height:1;}
+.action-label{font-size:13px;font-weight:700;color:var(--ink);}
+.action-sub{font-size:11px;color:var(--ink3);}
+
+/* AI連携ボックス */
+.ai-link-card{
+  background:linear-gradient(135deg,var(--surface) 0%,rgba(200,169,110,0.04) 100%);
+  border:1px solid var(--gold-d);border-radius:var(--r);
+  padding:20px;box-shadow:var(--sh);margin-bottom:10px;
+}
+.ai-link-label{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--gold);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.ai-link-label::after{content:'';flex:1;height:1px;background:var(--gold-s);}
+.ai-link-text{font-size:14px;line-height:1.9;color:var(--ink);white-space:pre-wrap;}
+
+/* ボタン */
+.btn-primary{width:100%;padding:14px;background:var(--gold);color:#0c0d10;border:none;border-radius:var(--r);font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;margin-top:10px;}
+.btn-primary:hover{background:#e0c07a;}
+.btn-primary:disabled{opacity:0.35;cursor:not-allowed;}
+.btn-outline{width:100%;padding:12px;background:transparent;color:var(--ink2);border:1px solid var(--border2);border-radius:var(--r);font-family:inherit;font-size:13px;cursor:pointer;transition:all 0.2s;margin-top:8px;}
+.btn-outline:hover{border-color:var(--gold-d);color:var(--gold);}
+
+/* 進捗リング */
+.ring-wrap{display:flex;align-items:center;gap:16px;}
+.ring-info{flex:1;}
+.ring-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px;}
+.ring-sub{font-size:12px;color:var(--ink2);line-height:1.6;}
+
+/* ストリーク */
+.streak-badge{display:inline-flex;align-items:center;gap:5px;background:var(--gold-s);border:1px solid var(--gold-d);color:var(--gold);padding:4px 12px;border-radius:20px;font-size:12px;font-weight:700;}
+
+/* 空状態 */
+.empty{text-align:center;padding:24px 0;color:var(--ink3);font-size:13px;line-height:1.9;}
+
+/* dot pulse */
+.dp{display:inline-flex;gap:4px;vertical-align:middle;}
+.dp span{width:5px;height:5px;background:currentColor;border-radius:50%;animation:dpa 1.2s ease-in-out infinite;}
+.dp span:nth-child(2){animation-delay:0.2s;}
+.dp span:nth-child(3){animation-delay:0.4s;}
+@keyframes dpa{0%,80%,100%{opacity:0.2;transform:scale(0.8)}40%{opacity:1;transform:scale(1)}}
+
+/* toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(10px);background:var(--surface2);color:var(--ink);border:1px solid var(--border2);padding:10px 20px;border-radius:20px;font-size:13px;z-index:9999;opacity:0;transition:all 0.3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* アニメ */
+.fade-in{animation:fi 0.4s ease both;}
+@keyframes fi{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.fade-in:nth-child(2){animation-delay:0.08s;}
+.fade-in:nth-child(3){animation-delay:0.16s;}
+.fade-in:nth-child(4){animation-delay:0.24s;}
+
+/* 下余白 */
+.bottom-pad{height:40px;}
+
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<!-- ヘッダー -->
+<div class="header fade-in">
+  <div class="header-top">
+    <div class="date-label" id="date-label"></div>
+    <div class="streak-badge" id="streak-badge">🔥 <span id="streak-num">0</span>日</div>
+  </div>
+  <div class="greeting" id="greeting">おはよう、<em>今日も。</em></div>
+  <div class="header-sub" id="header-sub"></div>
+</div>
+
+<!-- スコア行 -->
+<div class="section fade-in" style="margin-top:20px;">
+  <div class="score-row" id="score-row">
+    <div class="score-chip">
+      <div class="score-val" id="mood-score" style="color:var(--gold);">—</div>
+      <div class="score-lbl">昨日の気分</div>
+    </div>
+    <div class="score-chip">
+      <div class="score-val" id="week-score" style="color:var(--teal);">—</div>
+      <div class="score-lbl">今週の達成</div>
+    </div>
+    <div class="score-chip">
+      <div class="score-val" id="total-score" style="color:var(--rose);">—</div>
+      <div class="score-lbl">総記録数</div>
+    </div>
+  </div>
+</div>
+
+<!-- アクション -->
+<div class="section fade-in">
+  <div class="section-eyebrow">Quick Access</div>
+  <div class="action-grid">
+    <a class="action-btn" href="journal_ai_v2.html">
+      <span class="action-icon">✍️</span>
+      <span class="action-label">inner</span>
+      <span class="action-sub">今日の日記を書く</span>
+    </a>
+    <a class="action-btn" href="life_design_ai.html">
+      <span class="action-icon">✦</span>
+      <span class="action-label">blueprint</span>
+      <span class="action-sub">人生設計・週次確認</span>
+    </a>
+  </div>
+</div>
+
+<!-- 今日のインスピレーション（inner連携） -->
+<div class="section fade-in" id="inspi-section">
+  <div class="section-eyebrow">Today's Inspiration <span id="inspi-from-inner" style="font-size:10px;color:var(--gold-d);margin-left:4px;"></span></div>
+  <div id="inspi-area">
+    <div class="empty">今日の日記を書くとインスピレーションが届きます</div>
+  </div>
+</div>
+
+<!-- 今日の感情（inner連携） -->
+<div class="section" id="emo-section" style="display:none;">
+  <div class="section-eyebrow">Today's Emotions</div>
+  <div class="card">
+    <div class="emo-row" id="emo-chips"></div>
+    <div id="factor-chips" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;"></div>
+  </div>
+</div>
+
+<!-- 今週のタスク（blueprint連携） -->
+<div class="section fade-in">
+  <div class="section-eyebrow">This Week's Tasks</div>
+  <div class="card" id="tasks-card">
+    <div class="empty">blueprintでロードマップを作成するとタスクが表示されます</div>
+  </div>
+</div>
+
+<!-- AI連携分析 -->
+<div class="section fade-in">
+  <div class="section-eyebrow">AI — Daily Bridge</div>
+  <div class="ai-link-card">
+    <div class="ai-link-label">✦ innerとblueprintをつなぐ</div>
+    <div class="ai-link-text" id="bridge-text" style="color:var(--ink3);font-size:13px;">
+      今日の日記と今週のタスクを照らし合わせてAIが一言届けます。
+    </div>
+  </div>
+  <button class="btn-primary" id="bridge-btn" onclick="generateBridge()">✦ 今日の自分と目標をつなぐ</button>
+</div>
+
+<!-- 直近7日の感情ヒートマップ -->
+<div class="section fade-in">
+  <div class="section-eyebrow">7-Day Emotion Map</div>
+  <div class="card" id="heatmap-card">
+    <div class="empty">3日以上記録すると表示されます</div>
+  </div>
+</div>
+
+<div class="bottom-pad"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ============================================================
+// キー（inner / blueprintと同じキーを参照）
+// ============================================================
+const INNER_KEY   = 'inner_v2_entries';
+const BLUE_KEY    = 'blueprint_v1_data';
+const WEEK_PREFIX = 'blueprint_week_tasks_';
+
+const EMO_ICONS = {
+  '喜び':'😊','感謝':'🙏','達成感':'✨','期待':'🌱',
+  '不安':'😰','焦り':'⚡','疲れ':'😩','モヤモヤ':'🌫',
+  '怒り':'😤','悲しみ':'😢','孤独':'🌙','平穏':'🍃'
+};
+const EMO_COLOR = {
+  '喜び':'teal','感謝':'teal','達成感':'teal','期待':'teal','平穏':'sage',
+  '不安':'rose','焦り':'rose','疲れ':'rose','モヤモヤ':'rose',
+  '怒り':'rose','悲しみ':'rose','孤独':'rose'
+};
+
+// ============================================================
+// 初期化
+// ============================================================
+function init() {
+  setHeader();
+  const innerEntries = getInner();
+  const blueprintData = getBlueprint();
+  const weekTasks = getWeekTasks();
+
+  renderScores(innerEntries, weekTasks);
+  renderInspi(innerEntries);
+  renderEmoToday(innerEntries);
+  renderWeekTasks(weekTasks);
+  renderHeatmap(innerEntries);
+  checkBridgeAlert(innerEntries, blueprintData);
+}
+
+// ============================================================
+// データ取得
+// ============================================================
+function getInner() { try { return JSON.parse(localStorage.getItem(INNER_KEY))||[]; } catch { return []; } }
+function getBlueprint() { try { return JSON.parse(localStorage.getItem(BLUE_KEY))||null; } catch { return null; } }
+function getWeekTasks() {
+  const key = WEEK_PREFIX + getWeekKey();
+  try { return JSON.parse(localStorage.getItem(key))||[]; } catch { return []; }
+}
+function saveWeekTasks(tasks) {
+  localStorage.setItem(WEEK_PREFIX + getWeekKey(), JSON.stringify(tasks));
+}
+function getWeekKey() {
+  const d = getMonday(new Date()); return d.toISOString().split('T')[0];
+}
+function getMonday(d) {
+  const m = new Date(d); const day = m.getDay();
+  m.setDate(m.getDate() - day + (day===0?-6:1)); return m;
+}
+function toDateStr(d) { return d.toISOString().split('T')[0]; }
+function today() { return toDateStr(new Date()); }
+
+// ============================================================
+// ヘッダー
+// ============================================================
+function setHeader() {
+  const now = new Date();
+  const days = ['日','月','火','水','木','金','土'];
+  document.getElementById('date-label').textContent =
+    `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${days[now.getDay()]}）`;
+
+  const h = now.getHours();
+  let g = 'こんにちは、<em>今日も。</em>';
+  if(h < 5)  g = 'また会ったね、<em>深夜の自分。</em>';
+  else if(h < 11) g = 'おはよう、<em>今日も。</em>';
+  else if(h < 17) g = 'お疲れ様、<em>どんな午後？</em>';
+  else if(h < 21) g = 'お疲れ、<em>今日はどうだった？</em>';
+  else g = 'お疲れ様、<em>今日という日。</em>';
+  document.getElementById('greeting').innerHTML = g;
+
+  // ストリーク計算
+  const entries = getInner();
+  const dateSet = new Set(entries.map(e=>e.date));
+  let streak = 0; const d = new Date();
+  while(true) {
+    if(dateSet.has(toDateStr(d))) { streak++; d.setDate(d.getDate()-1); }
+    else break;
+  }
+  document.getElementById('streak-num').textContent = streak;
+
+  // サブテキスト
+  const bp = getBlueprint();
+  if(bp && bp.vision10y) {
+    document.getElementById('header-sub').textContent = `Vision: ${bp.vision10y.slice(0,40)}…`;
+  } else {
+    document.getElementById('header-sub').textContent = 'blueprintで人生設計を始めよう。';
+  }
+}
+
+// ============================================================
+// スコア
+// ============================================================
+function renderScores(entries, weekTasks) {
+  // 昨日の気分（または直近）
+  const todayStr = today();
+  const recent = entries.filter(e=>e.date!==todayStr).slice(-1)[0];
+  if(recent && recent.emotions) {
+    const pos = ['喜び','感謝','達成感','期待','平穏'];
+    const neg = ['不安','焦り','疲れ','モヤモヤ','怒り','悲しみ','孤独'];
+    const pCount = recent.emotions.filter(e=>pos.includes(e)).length;
+    const nCount = recent.emotions.filter(e=>neg.includes(e)).length;
+    const icon = pCount > nCount ? '🌿' : pCount === nCount ? '😐' : '🌀';
+    document.getElementById('mood-score').textContent = icon;
+  }
+  // 今週達成率
+  if(weekTasks.length > 0) {
+    const done = weekTasks.filter(t=>t.done).length;
+    document.getElementById('week-score').textContent = Math.round(done/weekTasks.length*100)+'%';
+  }
+  // 総記録数
+  document.getElementById('total-score').textContent = entries.length;
+}
+
+// ============================================================
+// インスピレーション
+// ============================================================
+function renderInspi(entries) {
+  const todayEntry = entries.find(e=>e.date===today());
+  const area = document.getElementById('inspi-area');
+
+  if(todayEntry && todayEntry.inspi) {
+    document.getElementById('inspi-from-inner').textContent = '— inner より';
+    area.innerHTML = `
+      <div class="inspi-card">
+        <div class="inspi-eyebrow">✦ Today's Inspiration</div>
+        <div class="inspi-text">${escHtml(todayEntry.inspi)}</div>
+        <div class="inspi-date">${today()} の記録より</div>
+      </div>
+    `;
+  } else if(entries.length > 0) {
+    // 最新のインスピレーション
+    const last = entries.slice().reverse().find(e=>e.inspi);
+    if(last) {
+      area.innerHTML = `
+        <div class="inspi-card">
+          <div class="inspi-eyebrow">✦ Latest Inspiration</div>
+          <div class="inspi-text">${escHtml(last.inspi)}</div>
+          <div class="inspi-date">${last.date} の記録より</div>
+        </div>
+      `;
+    } else {
+      area.innerHTML = `<div class="empty">innerで日記を書いてインスピレーションをもらいましょう</div>`;
+    }
+  }
+}
+
+// ============================================================
+// 今日の感情
+// ============================================================
+function renderEmoToday(entries) {
+  const todayEntry = entries.find(e=>e.date===today());
+  if(!todayEntry || (!todayEntry.emotions?.length && !todayEntry.factors?.length)) return;
+
+  document.getElementById('emo-section').style.display='block';
+  const chips = document.getElementById('emo-chips');
+  const fchips = document.getElementById('factor-chips');
+
+  chips.innerHTML = (todayEntry.emotions||[]).map(em=>
+    `<span class="emo-chip ${EMO_COLOR[em]||'neutral'}">${EMO_ICONS[em]||''}${em}</span>`
+  ).join('');
+
+  fchips.innerHTML = (todayEntry.factors||[]).map(f=>
+    `<span style="font-size:11px;color:var(--ink3);background:rgba(255,255,255,0.04);padding:3px 10px;border-radius:10px;">${f}</span>`
+  ).join('');
+}
+
+// ============================================================
+// 今週タスク
+// ============================================================
+function renderWeekTasks(tasks) {
+  const card = document.getElementById('tasks-card');
+  if(!tasks.length) {
+    card.innerHTML = `<div class="empty">blueprintでロードマップを作成するとタスクが表示されます</div>`;
+    return;
+  }
+
+  const done = tasks.filter(t=>t.done).length;
+  const pct = Math.round(done/tasks.length*100);
+  const r = 22; const circ = 2*Math.PI*r;
+
+  card.innerHTML = `
+    <div class="ring-wrap" style="margin-bottom:14px;">
+      <svg width="56" height="56" viewBox="0 0 56 56">
+        <circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--border2)" stroke-width="4"/>
+        <circle cx="28" cy="28" r="${r}" fill="none" stroke="var(--gold)" stroke-width="4"
+          stroke-dasharray="${circ}" stroke-dashoffset="${circ*(1-pct/100)}"
+          stroke-linecap="round" transform="rotate(-90 28 28)" style="transition:stroke-dashoffset 0.6s ease;"/>
+        <text x="28" y="33" text-anchor="middle" font-family="Cormorant Garamond" font-size="14" font-weight="600" fill="#c8a96e">${pct}%</text>
+      </svg>
+      <div class="ring-info">
+        <div class="ring-title">今週の進捗</div>
+        <div class="ring-sub">${done} / ${tasks.length} 完了<br>${getWeekKey().slice(5).replace('-','/')}週</div>
+      </div>
+    </div>
+    <div id="task-list-dash">
+      ${tasks.map((t,i)=>`
+        <div class="task-item">
+          <div class="task-check ${t.done?'done':''}" onclick="toggleTask(${i})"></div>
+          <div class="task-text ${t.done?'done':''}">${escHtml(t.text)}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function toggleTask(i) {
+  const tasks = getWeekTasks();
+  if(tasks[i]) tasks[i].done = !tasks[i].done;
+  saveWeekTasks(tasks);
+  renderWeekTasks(tasks);
+  // スコア更新
+  const entries = getInner();
+  renderScores(entries, tasks);
+}
+
+// ============================================================
+// ヒートマップ（7日）
+// ============================================================
+function renderHeatmap(entries) {
+  if(entries.length < 3) return;
+  const card = document.getElementById('heatmap-card');
+  const map = {};
+  entries.forEach(e=>map[e.date]=e);
+
+  const rows = [];
+  for(let i=6;i>=0;i--) {
+    const d = new Date(); d.setDate(d.getDate()-i);
+    const ds = toDateStr(d);
+    const entry = map[ds];
+    const label = `${d.getMonth()+1}/${d.getDate()}`;
+    const emos = entry ? (entry.emotions||[]).slice(0,4) : [];
+    rows.push(`
+      <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);${i===0?'border-bottom:none;':''}">
+        <div style="font-size:11px;color:var(--ink3);min-width:36px;">${label}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${emos.length
+            ? emos.map(em=>`<span title="${em}" style="font-size:16px;">${EMO_ICONS[em]||''}</span>`).join('')
+            : `<span style="font-size:12px;color:var(--ink3);">—</span>`
+          }
+        </div>
+        ${entry?.factors?.length ? `<div style="margin-left:auto;font-size:11px;color:var(--ink3);">${entry.factors[0]}</div>` : ''}
+      </div>
+    `);
+  }
+  card.innerHTML = rows.join('');
+}
+
+// ============================================================
+// AI ブリッジ（inner × blueprint 連携分析）
+// ============================================================
+function checkBridgeAlert(entries, blueprintData) {
+  if(!entries.length || !blueprintData) return;
+  const todayEntry = entries.find(e=>e.date===today());
+  if(todayEntry && (todayEntry.factors||[]).includes('目標・将来')) {
+    document.getElementById('bridge-text').textContent =
+      '📌 今日「目標・将来」が因子に含まれています。blueprintの今週タスクと照らし合わせてみましょう。';
+    document.getElementById('bridge-text').style.color = 'var(--gold)';
+  }
+}
+
+async function generateBridge() {
+  const entries = getInner();
+  const blueprint = getBlueprint();
+  const weekTasks = getWeekTasks();
+
+  const btn = document.getElementById('bridge-btn');
+  const textEl = document.getElementById('bridge-text');
+
+  if(!entries.length) { showToast('innerに日記を書いてください'); return; }
+  if(!blueprint?.roadmap) { showToast('blueprintでロードマップを作成してください'); return; }
+
+  btn.disabled = true;
+  textEl.style.color = 'var(--ink2)';
+  textEl.innerHTML = `分析中 <span class="dp"><span></span><span></span><span></span></span>`;
+
+  // 直近3日の日記
+  const recent3 = entries.slice(-3);
+  const journalSummary = recent3.map(e=>
+    `[${e.date}] 感情:${(e.emotions||[]).join(',')} 因子:${(e.factors||[]).join(',')} 内容:${e.text.slice(0,80)}`
+  ).join('\n');
+
+  // 今週タスク
+  const taskSummary = weekTasks.length
+    ? weekTasks.map(t=>`[${t.done?'✓':'○'}] ${t.text}`).join('\n')
+    : '（タスクなし）';
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514', max_tokens:1000,
+        system:`あなたは「今の感情状態」と「人生の目標」をつなぐブリッジAIです。
+
+日記の感情・因子データと今週のタスク進捗を読んで、以下を届けてください：
+
+① 今の感情状態から見えること（潜在的なものも）
+② 今週のタスクとの接続（感情が目標にどう影響しているか）
+③ 今日、1つだけやってほしいこと（具体的に）
+
+150字以内。友人からの手紙のように。`,
+        messages:[{role:'user', content:`【直近の日記】\n${journalSummary}\n\n【今週のタスク】\n${taskSummary}\n\n【ロードマップ抜粋】\n${blueprint.roadmap.slice(0,300)}`}]
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text||'エラー';
+    textEl.style.color = 'var(--ink)';
+    textEl.textContent = reply;
+  } catch {
+    textEl.textContent = 'AI接続エラーが発生しました。';
+  }
+  btn.disabled = false;
+}
+
+// ============================================================
+// ユーティリティ
+// ============================================================
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ============================================================
+init();
+</script>
+</body>
+</html>
